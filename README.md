@@ -39,6 +39,12 @@ npm start
 
 Each connection holds one stateful editor session. Limits: 10,000 nodes/edges, 10,000-char strings, 1,000,000-char import payloads (JSON and XML).
 
+## Agent Skill
+
+Agent workflow and safety instructions are available in [`skills/diagrameditor/SKILL.md`](skills/diagrameditor/SKILL.md). Copy or link the `skills/diagrameditor` directory into an Agent Skills-compatible client's skills root as `diagrameditor`, so the client sees `diagrameditor/SKILL.md`, and configure the MCP server as shown above.
+
+MCP provides the tools; the skill tells the agent how to use them safely. It covers session replacement, stable IDs, bulk imports, validation, and the current draw.io fidelity limits. A contract test keeps the skill synchronized with the MCP tool list.
+
 ## Library API
 
 Beyond the MCP tools, the domain and persistence layers are importable directly:
