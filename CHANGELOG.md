@@ -7,6 +7,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Agent skill at `skills/diagrameditor/SKILL.md` with safe MCP workflows,
+  stable-ID and session-replacement guidance, draw.io fidelity limits, and a
+  contract test that keeps its tool documentation synchronized.
 - MCP tools `export_drawio` and `import_drawio`, exposing the draw.io
   (mxGraphModel XML) persistence boundary over the MCP protocol. Same input
   limits and structured error handling as the JSON tools; covered by protocol,
