@@ -145,7 +145,7 @@ async function runCli() {
     token,
     repository: process.env.GITHUB_REPOSITORY,
     tag: process.env.GITHUB_REF_NAME,
-    sha: process.env.GITHUB_SHA,
+    sha: process.env.RELEASE_COMMIT_SHA ?? process.env.GITHUB_SHA,
     notes: readFileSync(notesPath, 'utf8'),
     apiUrl: process.env.GITHUB_API_URL
   });

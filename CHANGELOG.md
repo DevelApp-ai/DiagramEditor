@@ -32,9 +32,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 - Branch-push CI is limited to `main`, removing duplicate branch-push plus PR
-  suites. Release notes require the exact version section, and publication
-  verifies the tag commit to prevent stale notes and conflicting releases
-  (#114).
+  suites. Release notes require the exact version section, annotated tags are
+  peeled to their commit before gate evaluation, and publication verifies the
+  tag commit to prevent stale notes and conflicting releases (#114).
 - CI audit job restored to green: bumped `vitest` and
   `@vitest/coverage-v8` to `^5.0.5` and regenerated the lockfile, resolving
   six npm audit advisories in the dev-dependency tree, including the high

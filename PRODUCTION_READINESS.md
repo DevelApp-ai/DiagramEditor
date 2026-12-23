@@ -33,7 +33,7 @@ The pipeline PR implements and tests the following design; live run evidence mus
 - `validate`, `audit`, and `secret-scan` run as explicit `z13-a-linux` and `ubuntu-latest` pairs. The hosted lane follows its local sibling before checkout/install and self-cancels after local success. Local failure, timeout, or an unreachable runner makes hosted carry the suite.
 - Branch-push CI is restricted to `main`, removing the duplicate branch-push plus PR suites. Semver tags use the release workflow instead.
 - The `all_ok` placeholder is replaced by a local-primary/hosted-fallback reconciler. A pair is green when either lane succeeds, failed only when both lanes reach terminal non-success, and pending otherwise. Missing checks and CodeQL stay pending, and reconciler lanes do not gate themselves.
-- Release publishers wait for the three quality pairs and the tagged commit's CodeQL check. Publication is idempotent, so overlapping lanes can verify an existing release but cannot create conflicting releases.
+- Release publishers peel the checked-out tag to its commit, then wait for the three quality pairs and that commit's CodeQL check. Publication is idempotent, so overlapping lanes can verify an existing release but cannot create conflicting releases.
 - Release notes come only from the exact `vX.Y.Z` changelog section. `Unreleased` and older sections are never fallback notes.
 - Unit and contract tests cover pair verdicts, queued and cancelled lanes, missing checks, duplicate check runs, exact notes extraction, idempotent publication, and workflow structure.
 

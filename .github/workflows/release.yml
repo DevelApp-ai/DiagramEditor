@@ -268,6 +268,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+      - name: Resolve the tagged commit
+        shell: bash
+        run: echo "RELEASE_COMMIT_SHA=$(git rev-parse 'HEAD^{commit}')" >> "$GITHUB_ENV"
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
@@ -333,6 +336,9 @@ jobs:
           echo "local lane still in_progress after the follow window - carrying the release"
       - name: Checkout
         uses: actions/checkout@v7
+      - name: Resolve the tagged commit
+        shell: bash
+        run: echo "RELEASE_COMMIT_SHA=$(git rev-parse 'HEAD^{commit}')" >> "$GITHUB_ENV"
       - name: Setup Node
         uses: actions/setup-node@v7
         with:

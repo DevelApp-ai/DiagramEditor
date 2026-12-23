@@ -76,6 +76,29 @@ describe('local/hosted workflow contracts', () => {
     expect(release).not.toContain('gh release create');
   });
 
+  it('peels annotated tags before release gate evaluation and publication', () => {
+    for (const job of ['release-z13a-linux', 'release-hosted']) {
+      const jobStart = release.indexOf(`  ${job}:`);
+      const resolve = release.indexOf('Resolve the tagged commit', jobStart);
+      const gate = release.indexOf('Verify the full release gate', jobStart);
+      expect(jobStart).toBeGreaterThanOrEqual(0);
+      expect(resolve).toBeGreaterThan(jobStart);
+      expect(gate).toBeGreaterThan(resolve);
+    }
+    expect(
+      release.match(/RELEASE_COMMIT_SHA=\$\(git rev-parse 'HEAD\^\{commit\}'\)/g)
+    ).toHaveLength(2);
+
+    const gateScript = readFileSync(new URL('../../scripts/ci-gate.mjs', import.meta.url), 'utf8');
+    const publishScript = readFileSync(
+      new URL('../../scripts/publish-release.mjs', import.meta.url),
+      'utf8'
+    );
+    for (const script of [gateScript, publishScript]) {
+      expect(script).toContain('process.env.RELEASE_COMMIT_SHA ?? process.env.GITHUB_SHA');
+    }
+  });
+
   it('keeps literal blocks indented and avoids silent column-zero YAML termination', () => {
     for (const yaml of [ci, allOk, release]) {
       expectNoColumnZeroContinuation(yaml);

@@ -225,9 +225,11 @@ async function runCli() {
   const token = process.env.GH_TOKEN ?? process.env.GITHUB_TOKEN;
   const repository = process.env.GITHUB_REPOSITORY;
   const runId = process.env.GITHUB_RUN_ID;
-  const sha = process.env.GITHUB_SHA;
+  const sha = process.env.RELEASE_COMMIT_SHA ?? process.env.GITHUB_SHA;
   if (!token || !repository || !runId || !sha) {
-    throw new Error('GH_TOKEN, GITHUB_REPOSITORY, GITHUB_RUN_ID, and GITHUB_SHA are required');
+    throw new Error(
+      'GH_TOKEN, GITHUB_REPOSITORY, GITHUB_RUN_ID, and RELEASE_COMMIT_SHA or GITHUB_SHA are required'
+    );
   }
 
   const apiUrl = (process.env.GITHUB_API_URL ?? 'https://api.github.com').replace(/\/$/, '');
