@@ -106,6 +106,21 @@ describe('local/hosted workflow contracts', () => {
     }
   });
 
+  it('resolves event-specific secret-scan ranges instead of scanning main against itself', () => {
+    for (const yaml of [ci, release]) {
+      expect(yaml).not.toContain('base: main\n          head: HEAD');
+      expect(yaml.match(/- name: Resolve the secret-scan range/g)).toHaveLength(2);
+      expect(yaml.match(/run: bash scripts\/resolve-scan-range\.sh/g)).toHaveLength(2);
+      expect(yaml.match(/base: \$\{\{ steps\.range\.outputs\.base \}\}/g)).toHaveLength(2);
+      expect(yaml.match(/head: \$\{\{ steps\.range\.outputs\.head \}\}/g)).toHaveLength(2);
+      expect(yaml.match(/fetch-depth: 0/g)).toHaveLength(2);
+      expect(yaml).toContain('PR_BASE: ${{ github.event.pull_request.base.sha }}');
+      expect(yaml).toContain('PR_HEAD: ${{ github.event.pull_request.head.sha }}');
+      expect(yaml).toContain('PUSH_BEFORE: ${{ github.event.before }}');
+      expect(yaml).toContain('PUSH_AFTER: ${{ github.event.after }}');
+    }
+  });
+
   it('keeps literal blocks indented and avoids silent column-zero YAML termination', () => {
     for (const yaml of [ci, allOk, release]) {
       expectNoColumnZeroContinuation(yaml);
