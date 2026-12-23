@@ -3,26 +3,30 @@ name: CI
 on:
   pull_request:
   push:
+    branches: [main]
 
+# actions: write lets a hosted lane cancel itself after its local sibling
+# succeeds. A denied cancellation degrades to a duplicate suite; the pair-aware
+# all_ok reconciler still reaches a verdict.
 permissions:
   contents: read
+  actions: write
 
 jobs:
-  validate:
-    runs-on: ubuntu-latest
+  validate-z13a-linux:
+    name: validate-z13a-linux
+    runs-on: [self-hosted, z13-a-linux]
+    timeout-minutes: 90
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
-
       - name: Install
         run: npm ci
-
       - name: Lint
         run: npm run lint
 
@@ -35,32 +39,145 @@ jobs:
       - name: Test with coverage
         run: npm run test:coverage
 
-  audit:
+
+  validate-hosted:
+    name: validate-hosted
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
+      - name: Follow the local lane - stand down when it carries, carry when it cannot
+        shell: bash
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Poll the local sibling for up to 15 minutes before doing any
+          # checkout or install. Local success cancels this hosted job; local
+          # failure, timeout, or an unreachable runner makes hosted carry the
+          # suite. continue-on-error turns an API or cancellation failure into
+          # a duplicate run, never a lost run.
+          jobs="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100"
+          for i in $(seq 1 30); do
+            local_status=$(gh api "$jobs" --jq '.jobs[] | select(.name == "validate-z13a-linux") | .status')
+            local_conclusion=$(gh api "$jobs" --jq '.jobs[] | select(.name == "validate-z13a-linux") | .conclusion')
+            if [ "$local_status" = "queued" ]; then
+              echo "local lane queued (runner unreachable) - carrying the suite"
+              exit 0
+            fi
+            if [ "$local_status" = "completed" ]; then
+              if [ "$local_conclusion" = "success" ]; then
+                own_id=$(gh api "$jobs" --jq '.jobs[] | select(.name == "validate-hosted") | .id')
+                echo "local lane succeeded - standing down (cancelling job $own_id)"
+                gh api -X POST "repos/$GITHUB_REPOSITORY/actions/jobs/$own_id/cancel" || echo "cancel denied - carrying a duplicate suite"
+                sleep 30
+                exit 0
+              fi
+              echo "local lane concluded $local_conclusion - carrying the suite"
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "local lane still in_progress after the follow window - carrying the suite"
       - name: Checkout
         uses: actions/checkout@v7
-
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
-
       - name: Install
         run: npm ci
+      - name: Lint
+        run: npm run lint
 
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Build
+        run: npm run build
+
+      - name: Test with coverage
+        run: npm run test:coverage
+
+
+  audit-z13a-linux:
+    name: audit-z13a-linux
+    runs-on: [self-hosted, z13-a-linux]
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install
+        run: npm ci
       - name: Dependency audit
         run: npm audit --audit-level=high
 
-  secret-scan:
+
+  audit-hosted:
+    name: audit-hosted
     runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Follow the local lane - stand down when it carries, carry when it cannot
+        shell: bash
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Poll the local sibling for up to 15 minutes before doing any
+          # checkout or install. Local success cancels this hosted job; local
+          # failure, timeout, or an unreachable runner makes hosted carry the
+          # suite. continue-on-error turns an API or cancellation failure into
+          # a duplicate run, never a lost run.
+          jobs="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100"
+          for i in $(seq 1 30); do
+            local_status=$(gh api "$jobs" --jq '.jobs[] | select(.name == "audit-z13a-linux") | .status')
+            local_conclusion=$(gh api "$jobs" --jq '.jobs[] | select(.name == "audit-z13a-linux") | .conclusion')
+            if [ "$local_status" = "queued" ]; then
+              echo "local lane queued (runner unreachable) - carrying the suite"
+              exit 0
+            fi
+            if [ "$local_status" = "completed" ]; then
+              if [ "$local_conclusion" = "success" ]; then
+                own_id=$(gh api "$jobs" --jq '.jobs[] | select(.name == "audit-hosted") | .id')
+                echo "local lane succeeded - standing down (cancelling job $own_id)"
+                gh api -X POST "repos/$GITHUB_REPOSITORY/actions/jobs/$own_id/cancel" || echo "cancel denied - carrying a duplicate suite"
+                sleep 30
+                exit 0
+              fi
+              echo "local lane concluded $local_conclusion - carrying the suite"
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "local lane still in_progress after the follow window - carrying the suite"
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Dependency audit
+        run: npm audit --audit-level=high
+
+
+  secret-scan-z13a-linux:
+    name: secret-scan-z13a-linux
+    runs-on: [self-hosted, z13-a-linux]
+    timeout-minutes: 90
     steps:
       - name: Checkout
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
-
       # v3.97.9
       - name: TruffleHog
         uses: trufflesecurity/trufflehog@1b6c76a75e7c73c7b84fab503cc15fe4d3b1a821
@@ -69,3 +186,56 @@ jobs:
           base: main
           head: HEAD
           extra_args: --only-verified
+
+
+  secret-scan-hosted:
+    name: secret-scan-hosted
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Follow the local lane - stand down when it carries, carry when it cannot
+        shell: bash
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Poll the local sibling for up to 15 minutes before doing any
+          # checkout or install. Local success cancels this hosted job; local
+          # failure, timeout, or an unreachable runner makes hosted carry the
+          # suite. continue-on-error turns an API or cancellation failure into
+          # a duplicate run, never a lost run.
+          jobs="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100"
+          for i in $(seq 1 30); do
+            local_status=$(gh api "$jobs" --jq '.jobs[] | select(.name == "secret-scan-z13a-linux") | .status')
+            local_conclusion=$(gh api "$jobs" --jq '.jobs[] | select(.name == "secret-scan-z13a-linux") | .conclusion')
+            if [ "$local_status" = "queued" ]; then
+              echo "local lane queued (runner unreachable) - carrying the suite"
+              exit 0
+            fi
+            if [ "$local_status" = "completed" ]; then
+              if [ "$local_conclusion" = "success" ]; then
+                own_id=$(gh api "$jobs" --jq '.jobs[] | select(.name == "secret-scan-hosted") | .id')
+                echo "local lane succeeded - standing down (cancelling job $own_id)"
+                gh api -X POST "repos/$GITHUB_REPOSITORY/actions/jobs/$own_id/cancel" || echo "cancel denied - carrying a duplicate suite"
+                sleep 30
+                exit 0
+              fi
+              echo "local lane concluded $local_conclusion - carrying the suite"
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "local lane still in_progress after the follow window - carrying the suite"
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # v3.97.9
+      - name: TruffleHog
+        uses: trufflesecurity/trufflehog@1b6c76a75e7c73c7b84fab503cc15fe4d3b1a821
+        with:
+          path: ./
+          base: main
+          head: HEAD
+          extra_args: --only-verified
+

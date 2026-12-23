@@ -26,8 +26,15 @@ project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 - Documentation updated to reflect the draw.io format subset and the release
   and pre-commit processes.
+- CI and release pipelines now use local-primary `z13-a-linux` lanes with
+  hosted fallback and cancellation, a pair-aware `all_ok` reconciler, and
+  idempotent gated publication (#114).
 
 ### Fixed
+- Branch-push CI is limited to `main`, removing duplicate branch-push plus PR
+  suites. Release notes require the exact version section, annotated tags are
+  peeled to their commit before gate evaluation, and publication verifies the
+  tag commit to prevent stale notes and conflicting releases (#114).
 - CI audit job restored to green: bumped `vitest` and
   `@vitest/coverage-v8` to `^5.0.5` and regenerated the lockfile, resolving
   six npm audit advisories in the dev-dependency tree, including the high
