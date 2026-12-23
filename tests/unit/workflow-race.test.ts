@@ -76,6 +76,13 @@ describe('local/hosted workflow contracts', () => {
     expect(release).not.toContain('gh release create');
   });
 
+  it('finalizes Actions workflow completions as well as third-party check runs', () => {
+    expect(allOk).toContain('  check_run:\n    types: [completed]');
+    expect(allOk).toContain(
+      '  workflow_run:\n    workflows: ["CI", "CodeQL - Code Quality"]\n    types: [completed]'
+    );
+  });
+
   it('peels annotated tags before release gate evaluation and publication', () => {
     for (const job of ['release-z13a-linux', 'release-hosted']) {
       const jobStart = release.indexOf(`  ${job}:`);
