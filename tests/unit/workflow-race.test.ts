@@ -1,0 +1,84 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+const ci = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
+const allOk = readFileSync(new URL('../../.github/workflows/all-ok.yml', import.meta.url), 'utf8');
+const release = readFileSync(new URL('../../.github/workflows/release.yml', import.meta.url), 'utf8');
+
+const qualityJobs = [
+  'validate-z13a-linux',
+  'validate-hosted',
+  'audit-z13a-linux',
+  'audit-hosted',
+  'secret-scan-z13a-linux',
+  'secret-scan-hosted'
+];
+
+function expectHostedFollowBeforeCheckout(yaml: string, jobName: string): void {
+  const jobStart = yaml.indexOf(`  ${jobName}:`);
+  const follow = yaml.indexOf('Follow the local lane', jobStart);
+  const checkout = yaml.indexOf('- name: Checkout', jobStart);
+  expect(jobStart).toBeGreaterThanOrEqual(0);
+  expect(follow).toBeGreaterThan(jobStart);
+  expect(checkout).toBeGreaterThan(follow);
+}
+
+function expectNoColumnZeroContinuation(yaml: string): void {
+  for (const line of yaml.split(/\r?\n/)) {
+    if (line === '' || /^\s/.test(line)) {
+      continue;
+    }
+    expect(line).toMatch(/^(?:name:|on:|permissions:|jobs:|concurrency:|#)/);
+  }
+  expect(yaml).not.toContain('\t');
+}
+
+describe('local/hosted workflow contracts', () => {
+  it('runs each quality suite as an explicit local/hosted pair', () => {
+    for (const job of qualityJobs) {
+      expect(ci).toContain(`  ${job}:`);
+      expect(release).toContain(`  ${job}:`);
+    }
+    expect(ci).toContain('runs-on: [self-hosted, z13-a-linux]');
+    expect(ci).toContain('runs-on: ubuntu-latest');
+    expect(ci).toContain('push:\n    branches: [main]');
+    expect(ci).not.toContain('  validate:\n');
+    expect(ci).not.toContain('  audit:\n');
+    expect(ci).not.toContain('  secret-scan:\n');
+  });
+
+  it('waits before hosted checkout and installation', () => {
+    for (const job of ['validate-hosted', 'audit-hosted', 'secret-scan-hosted']) {
+      expectHostedFollowBeforeCheckout(ci, job);
+      expectHostedFollowBeforeCheckout(release, job);
+    }
+    expectHostedFollowBeforeCheckout(allOk, 'reconcile-hosted');
+    expectHostedFollowBeforeCheckout(release, 'release-hosted');
+  });
+
+  it('replaces the placeholder with a local-primary reconciler pair', () => {
+    expect(allOk).toContain('  reconcile-z13a-linux:');
+    expect(allOk).toContain('  reconcile-hosted:');
+    expect(allOk).toContain('node scripts/all-ok-reconciler.mjs');
+    expect(allOk).not.toContain('placeholder');
+  });
+
+  it('gates idempotent publication on hosted needs plus local pair polling', () => {
+    for (const job of ['release-z13a-linux', 'release-hosted']) {
+      expect(release).toContain(`  ${job}:`);
+    }
+    expect(release).toContain(
+      'needs: [validate-hosted, audit-hosted, secret-scan-hosted]'
+    );
+    expect(release).toContain('node scripts/ci-gate.mjs');
+    expect(release).toContain('node scripts/release-notes.mjs');
+    expect(release).toContain('node scripts/publish-release.mjs');
+    expect(release).not.toContain('gh release create');
+  });
+
+  it('keeps literal blocks indented and avoids silent column-zero YAML termination', () => {
+    for (const yaml of [ci, allOk, release]) {
+      expectNoColumnZeroContinuation(yaml);
+    }
+  });
+});

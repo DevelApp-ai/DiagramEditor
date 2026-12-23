@@ -1,42 +1,57 @@
 # Production Readiness Assessment
 
-Current status: **Not production ready** - an MCP-server-based editor core with CI quality gates, but with product and operational gaps still open.
+Current status: **Not production ready**
+
+Assessment date: 2026-12-23  
+Parent tracker: [#112 - Release readiness: close all DiagramEditor production release gaps](https://github.com/DevelApp-ai/DiagramEditor/issues/112)  
+Pipeline implementation: [#114 - CI and release pipelines: add local/hosted race pairs and enforce one full gate](https://github.com/DevelApp-ai/DiagramEditor/issues/114)
+
+## Verified baseline
+
+- `main` at `8765a33f6ad2d168d17be9d534d1f7061b8d6446` reports `protected: true`. The exact required-check, review, and up-to-date-branch settings are not exposed by the connector and still need admin verification in #116.
+- The stdio MCP server exposes eight tools: diagram creation, node/edge editing, validation, JSON import/export, and draw.io XML import/export.
+- Unit, integration, protocol-conformance, tool-contract, untrusted-input security, and stdio e2e suites exist. The e2e suite uses the repository-written `McpClientProcess`, not an independent MCP SDK or target agent.
+- PR #111 passed `validate`, `audit`, `secret-scan`, `Analyze (javascript-typescript)`, and the placeholder `all_ok` check. Branch-push plus PR triggers also produced duplicate quality suites on that PR.
+- The repository and `package.json` declare MIT, with copyright DevelApp.ai ApS.
+- `package.json` and `package-lock.json` remain `0.1.0`; `CHANGELOG.md` remains `Unreleased`; there are no tags or GitHub Releases.
+
+## Release gap register
+
+| Gap | Current evidence | Tracker | Release effect |
+| --- | --- | --- | --- |
+| CI, aggregate gate, and release gate | Hosted-only jobs, duplicate branch-push/PR suites, placeholder `all_ok`, and publication without a cross-job audit/secret-scan verdict | [#114](https://github.com/DevelApp-ai/DiagramEditor/issues/114) | Blocking |
+| Version, changelog, tag, and notes | Manifest and lockfile are `0.1.0`, changes are `Unreleased`, no tag/release exists, and the draw.io MCP entry cites issue #66 instead of PR #67 | [#117](https://github.com/DevelApp-ai/DiagramEditor/issues/117) | Blocking |
+| Installable artifact and rollback retention | No release asset, `dist/` is gitignored, npm packing/publishing is not configured, and no clean-install or previous-artifact rollback smoke exists | [#113](https://github.com/DevelApp-ai/DiagramEditor/issues/113) | Blocking |
+| Independent MCP and draw.io compatibility | No independent MCP SDK/Inspector or target-agent smoke, and no draw.io desktop render/edit/export round-trip evidence | [#118](https://github.com/DevelApp-ai/DiagramEditor/issues/118) | Blocking |
+| Acceptance evidence and branch-protection verification | `docs/ACCEPTANCE_CRITERIA.md` is unchecked, exact ruleset settings are unverified, and release/operations docs need reconciliation with the implemented flow | [#116](https://github.com/DevelApp-ai/DiagramEditor/issues/116) | Blocking |
+| Production operations and ownership | No exercised staging, rollback, incident drill, hosted observability, retained previous artifact, or named operational owner | [#115](https://github.com/DevelApp-ai/DiagramEditor/issues/115) | Blocking for hosted deployment; N/A for local-only stdio only with Lars's explicit approval |
+
+## Pipeline implementation in #114
+
+The pipeline PR implements and tests the following design; live run evidence must be attached to #114 before that child is closed:
+
+- `validate`, `audit`, and `secret-scan` run as explicit `z13-a-linux` and `ubuntu-latest` pairs. The hosted lane follows its local sibling before checkout/install and self-cancels after local success. Local failure, timeout, or an unreachable runner makes hosted carry the suite.
+- Branch-push CI is restricted to `main`, removing the duplicate branch-push plus PR suites. Semver tags use the release workflow instead.
+- The `all_ok` placeholder is replaced by a local-primary/hosted-fallback reconciler. A pair is green when either lane succeeds, failed only when both lanes reach terminal non-success, and pending otherwise. Missing checks and CodeQL stay pending, and reconciler lanes do not gate themselves.
+- Release publishers wait for the three quality pairs and the tagged commit's CodeQL check. Publication is idempotent, so overlapping lanes can verify an existing release but cannot create conflicting releases.
+- Release notes come only from the exact `vX.Y.Z` changelog section. `Unreleased` and older sections are never fallback notes.
+- Unit and contract tests cover pair verdicts, queued and cancelled lanes, missing checks, duplicate check runs, exact notes extraction, idempotent publication, and workflow structure.
 
 ## What exists today
 
-- Diagram domain model (nodes/edges + validation) - `src/domain/diagram.ts`.
-- JSON import/export persistence boundary - `src/persistence/json.ts`.
-- draw.io (mxGraphModel XML) import/export - `src/persistence/drawio.ts`.
-- MCP server over stdio (initialize / tools/list / tools/call / ping, JSON-RPC 2.0) with eight editor tools, including draw.io XML export/import - `src/mcp/`, `src/server/main.ts`.
-- Test suites: unit (domain), integration (JSON + draw.io persistence), MCP protocol conformance, tool contracts, untrusted-input security, and client-over-stdio e2e - `tests/`.
-- CI: lint, typecheck, build, coverage-gated tests, dependency audit (separate job), TruffleHog secret scanning (pinned) - `.github/workflows/ci.yml`.
-- Release automation: semver tag push runs the full gate and creates a GitHub Release with changelog notes - `.github/workflows/release.yml`.
-- Pre-commit hook: secret scan + eslint on staged files, installed via `npm install` - `scripts/`.
-- LICENSE (ISC), CHANGELOG, documented release/security/operations baselines in `docs/`.
+- Diagram domain model and validation in `src/domain/diagram.ts`.
+- JSON persistence in `src/persistence/json.ts` and draw.io mxGraphModel XML persistence in `src/persistence/drawio.ts`.
+- MCP server over stdio with JSON-RPC 2.0 and eight editor tools in `src/mcp/` and `src/server/main.ts`.
+- Agent guidance in `skills/diagrameditor/SKILL.md`, with a contract test that keeps its tool documentation synchronized.
+- Coverage-gated tests, dependency audit, pinned TruffleHog scanning, and pre-commit checks.
+- MIT LICENSE, changelog, architecture/contributing/release/operations baselines, and this gap register.
 
-## Gap Summary (tracked in issues)
+## Release decision
 
-- Branch protection is not enforced on `main` - #18 (requires repository admin).
-- No hosted runtime: metrics, alerting, and dashboards remain future work (see `docs/OPERATIONS.md`).
+Do not create the first tag or GitHub Release until #114, #117, #113, and #118 are closed, #116 has evidence-backed acceptance criteria and verified branch protection, and #115 is either completed for the chosen hosted scope or explicitly marked N/A for a local-only stdio release by Lars.
 
-## Production Readiness TODO
+## Tracking rules
 
-- [x] Define MVP scope and architecture (MCP editor core) - `docs/ARCHITECTURE.md`.
-- [x] Core domain, JSON persistence, and draw.io XML persistence implementation - #21.
-- [x] MCP server implementation (stdio transport, JSON-RPC 2.0, six tools) - #26.
-- [x] draw.io XML exposed as MCP tools (`export_drawio` / `import_drawio`) - #66.
-- [x] Unit, integration, MCP protocol, tool-contract, security, and e2e tests - #27, #28, #29, #30.
-- [x] Lint/typecheck/build/coverage enforced in CI; pre-commit hook added - #25.
-- [x] Dependency vulnerability scanning (audit job + weekly Dependabot) and secret scanning (TruffleHog, pinned) - #19.
-- [x] Error handling standard: tool errors as structured MCP `isError` results; protocol errors as JSON-RPC codes.
-- [x] Contributor guide incl. MCP Inspector manual test - `docs/CONTRIBUTING.md`.
-- [x] LICENSE (ISC) - #23.
-- [x] CHANGELOG, versioning policy, and release automation - #24.
-- [x] Toolchain fixed: TypeScript ~6.0.3, compatible with typescript-eslint 8.x - #17.
-- [ ] Branch protection + required reviews - #18 (needs repository admin).
-- [ ] Observability baseline when a hosted runtime exists.
-
-## How to Track Progress
-
-- Keep this file updated in each related pull request.
-- Add links to PRs/issues beside completed items for auditability.
+- Keep this file updated in each related pull request and link the evidence, not just the intention.
+- Close only sub-issues whose implementation and verification are complete, with a comment naming the merged PR.
+- Keep parent #112 open until every applicable child is complete and Lars gives the final production sign-off.
