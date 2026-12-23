@@ -31,6 +31,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
   idempotent gated publication (#114).
 
 ### Fixed
+- Secret scanning now resolves pull-request and push ranges before invoking
+  TruffleHog. Main pushes no longer compare `main` with itself, missing or
+  identical bases fall back to full history, and annotated tags are peeled to
+  their commits (#114).
 - Reconcile open PRs when CI or CodeQL workflow runs complete. Live PR #119
   verification produced no `check_run` reconciler for Actions-owned checks, so
   `workflow_run` now provides the finalizer while `check_run` covers third-party
