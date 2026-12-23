@@ -1,0 +1,96 @@
+name: diagnose-main-ci
+
+on:
+  push:
+    branches:
+      - diag/main-ci-checks
+
+permissions:
+  contents: read
+  checks: read
+  actions: read
+  issues: write
+
+jobs:
+  capture-main-checks:
+    name: capture-main-checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Post main check conclusions and annotations to #114
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const targets = [
+              { sha: '8b91f491652dd8d2d24175cb12b40228b53b4c5b', label: 'PR #119 main CI #374' },
+              { sha: '84aa1e0865eac1c0edad57b5fe06d52fc51f34c7', label: 'PR #120 main CI #376' }
+            ];
+            const lines = [
+              '## Main CI diagnostic',
+              '',
+              'Captured by the temporary branch-only diagnostic workflow. No product files were changed.'
+            ];
+            for (const target of targets) {
+              lines.push('', `### ${target.label}`, '', `Commit: \`${target.sha}\``);
+              const { data } = await github.rest.checks.listForRef({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                ref: target.sha,
+                per_page: 100
+              });
+              const runs = data.check_runs.filter(run =>
+                /validate|audit|secret-scan|Analyze|reconcile/.test(run.name)
+              );
+              if (runs.length === 0) {
+                lines.push('- No matching check runs returned.');
+              }
+              for (const run of runs) {
+                lines.push(`- **${run.name}**: ${run.status} / ${run.conclusion ?? 'pending'}; check ${run.id}; ${run.details_url ?? run.html_url ?? ''}`);
+                const unsuccessful = run.status === 'completed' &&
+                  !['success', 'skipped', 'neutral'].includes(run.conclusion);
+                if (!unsuccessful) {
+                  continue;
+                }
+                try {
+                  const { data: annotations } = await github.rest.checks.listAnnotations({
+                    owner: context.repo.owner,
+                    repo: context.repo.repo,
+                    check_run_id: run.id,
+                    per_page: 100
+                  });
+                  for (const annotation of annotations) {
+                    lines.push(`  - annotation ${annotation.annotation_level}: ${annotation.message} (${annotation.path ?? ''}:${annotation.start_line ?? ''})`);
+                  }
+                  if (annotations.length === 0) {
+                    lines.push('  - No check-run annotations returned.');
+                  }
+                } catch (error) {
+                  lines.push(`  - Annotation request failed: ${error.message}`);
+                }
+                const match = String(run.details_url ?? run.html_url ?? '').match(/\/actions\/runs\/(\d+)\/job\/(\d+)/);
+                if (match) {
+                  try {
+                    const { data: job } = await github.rest.actions.getJobForWorkflowRun({
+                      owner: context.repo.owner,
+                      repo: context.repo.repo,
+                      job_id: Number(match[2])
+                    });
+                    lines.push(`  - job ${job.id}: ${job.status} / ${job.conclusion ?? 'pending'}; runner=${job.runner_name ?? 'unclaimed'}; labels=${(job.labels ?? []).join(', ')}`);
+                    for (const step of job.steps ?? []) {
+                      if (step.conclusion && !['success', 'skipped'].includes(step.conclusion)) {
+                        lines.push(`  - step ${step.number} ${step.name}: ${step.status} / ${step.conclusion}`);
+                      }
+                    }
+                  } catch (error) {
+                    lines.push(`  - Job request failed: ${error.message}`);
+                  }
+                }
+              }
+            }
+            lines.push('', `Diagnostic Actions run: ${context.payload.repository.html_url}/actions/runs/${context.runId}`);
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: 114,
+              body: lines.join('\n').slice(0, 65000)
+            });
