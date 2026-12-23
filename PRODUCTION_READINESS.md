@@ -19,7 +19,7 @@ Pipeline implementation: [#114 - CI and release pipelines: add local/hosted race
 
 | Gap | Current evidence | Tracker | Release effect |
 | --- | --- | --- | --- |
-| CI, aggregate gate, and release gate | Hosted-only jobs, duplicate branch-push/PR suites, placeholder `all_ok`, and publication without a cross-job audit/secret-scan verdict | [#114](https://github.com/DevelApp-ai/DiagramEditor/issues/114) | Blocking |
+| CI, aggregate gate, and release gate | PR #119 merged local/hosted pairs and gated publication; this follow-up adds Actions workflow-completion finalization, while live stand-down and tag evidence remain open | [#114](https://github.com/DevelApp-ai/DiagramEditor/issues/114) | Blocking |
 | Version, changelog, tag, and notes | Manifest and lockfile are `0.1.0`, changes are `Unreleased`, no tag/release exists, and the draw.io MCP entry cites issue #66 instead of PR #67 | [#117](https://github.com/DevelApp-ai/DiagramEditor/issues/117) | Blocking |
 | Installable artifact and rollback retention | No release asset, `dist/` is gitignored, npm packing/publishing is not configured, and no clean-install or previous-artifact rollback smoke exists | [#113](https://github.com/DevelApp-ai/DiagramEditor/issues/113) | Blocking |
 | Independent MCP and draw.io compatibility | No independent MCP SDK/Inspector or target-agent smoke, and no draw.io desktop render/edit/export round-trip evidence | [#118](https://github.com/DevelApp-ai/DiagramEditor/issues/118) | Blocking |
@@ -28,11 +28,11 @@ Pipeline implementation: [#114 - CI and release pipelines: add local/hosted race
 
 ## Pipeline implementation in #114
 
-The pipeline PR implements and tests the following design; live run evidence must be attached to #114 before that child is closed:
+PR #119 squash-merged as `8b91f491652dd8d2d24175cb12b40228b53b4c5b`. On final head `c9af2f628a24f48c2edd75066ccd9a77efa66869`, all nine PR checks passed on local and hosted runners and `all_ok` was green. Post-merge run history then showed no `check_run` reconciler for Actions-owned completions, so this follow-up adds `workflow_run` finalization. Live hosted stand-down and tag-publication evidence must still be attached to #114 before that child is closed:
 
 - `validate`, `audit`, and `secret-scan` run as explicit `z13-a-linux` and `ubuntu-latest` pairs. The hosted lane follows its local sibling before checkout/install and self-cancels after local success. Local failure, timeout, or an unreachable runner makes hosted carry the suite.
 - Branch-push CI is restricted to `main`, removing the duplicate branch-push plus PR suites. Semver tags use the release workflow instead.
-- The `all_ok` placeholder is replaced by a local-primary/hosted-fallback reconciler. A pair is green when either lane succeeds, failed only when both lanes reach terminal non-success, and pending otherwise. Missing checks and CodeQL stay pending, and reconciler lanes do not gate themselves.
+- The `all_ok` placeholder is replaced by a local-primary/hosted-fallback reconciler. A pair is green when either lane succeeds, failed only when both lanes reach terminal non-success, and pending otherwise. Missing checks and CodeQL stay pending, and reconciler lanes do not gate themselves. Completed `CI` and `CodeQL - Code Quality` workflow runs finalize open PRs; `check_run` remains for third-party checks and a daily schedule is the backstop.
 - Release publishers peel the checked-out tag to its commit, then wait for the three quality pairs and that commit's CodeQL check. Publication is idempotent, so overlapping lanes can verify an existing release but cannot create conflicting releases.
 - Release notes come only from the exact `vX.Y.Z` changelog section. `Unreleased` and older sections are never fallback notes.
 - Unit and contract tests cover pair verdicts, queued and cancelled lanes, missing checks, duplicate check runs, exact notes extraction, idempotent publication, and workflow structure.

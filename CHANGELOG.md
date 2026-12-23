@@ -31,6 +31,10 @@ project adheres to [Semantic Versioning](https://semver.org/).
   idempotent gated publication (#114).
 
 ### Fixed
+- Reconcile open PRs when CI or CodeQL workflow runs complete. Live PR #119
+  verification produced no `check_run` reconciler for Actions-owned checks, so
+  `workflow_run` now provides the finalizer while `check_run` covers third-party
+  checks (#114).
 - Branch-push CI is limited to `main`, removing duplicate branch-push plus PR
   suites. Release notes require the exact version section, annotated tags are
   peeled to their commit before gate evaluation, and publication verifies the

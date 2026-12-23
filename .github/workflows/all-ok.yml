@@ -5,9 +5,15 @@ name: all-ok
 # exhausted. Its own lanes are excluded from classification. Required race
 # pairs are green when either lane succeeds; missing checks stay pending and
 # CodeQL is required, so an early empty check list cannot pass vacuously.
+# Live PR #119 verification produced no check_run reconciler for Actions-owned
+# completions, so workflow_run finalizes CI and CodeQL; check_run still covers
+# third-party checks.
 on:
   pull_request:
   check_run:
+    types: [completed]
+  workflow_run:
+    workflows: ["CI", "CodeQL - Code Quality"]
     types: [completed]
   schedule:
     - cron: "30 4 * * *"
