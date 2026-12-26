@@ -27,7 +27,7 @@ permissions:
   actions: write
 
 concurrency:
-  group: all-ok-reconcile
+  group: all-ok-reconcile-${{ github.event.pull_request.head.sha || github.event.check_run.check_suite.head_sha || github.event.workflow_run.head_sha || github.sha }}
   cancel-in-progress: true
 
 jobs:
