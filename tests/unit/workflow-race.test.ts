@@ -126,4 +126,11 @@ describe('local/hosted workflow contracts', () => {
       expectNoColumnZeroContinuation(yaml);
     }
   });
+
+  it('isolates reconciler concurrency by head sha for every event source', () => {
+    expect(allOk).toContain(
+      '  group: all-ok-reconcile-${{ github.event.pull_request.head.sha || github.event.check_run.check_suite.head_sha || github.event.workflow_run.head_sha || github.sha }}'
+    );
+    expect(allOk).not.toContain('  group: all-ok-reconcile\n');
+  });
 });

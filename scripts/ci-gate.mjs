@@ -25,6 +25,7 @@ export const RACE_PAIRS = Object.freeze([
 
 const IGNORED_EXACT = new Set([
   'all_ok',
+  'hosted-fallback-armed',
   'release-z13a-linux',
   'release-hosted'
 ]);
