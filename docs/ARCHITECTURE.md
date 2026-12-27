@@ -52,6 +52,8 @@ An MCP-server-based diagram editor: clients create and edit diagrams through MCP
 - Static analysis: ESLint.
 - CI: GitHub Actions.
 
-## Future Work
+## Current Verification Limits
 
-- Branch protection on `main` (#18).
+- The stdio E2E suite uses the repository-written client. Independent MCP SDK or Inspector, target-agent, and draw.io desktop round-trip evidence remains blocking in [#118](https://github.com/DevelApp-ai/DiagramEditor/issues/118).
+- `main` reports `protected: true`, but the exact required-check, review, stale-review, and up-to-date-branch settings need admin verification in [#116](https://github.com/DevelApp-ai/DiagramEditor/issues/116).
+- Release artifacts, metadata, operations, and final sign-off remain tracked under [#112](https://github.com/DevelApp-ai/DiagramEditor/issues/112).

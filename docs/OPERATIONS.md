@@ -1,35 +1,36 @@
 # Operations Runbook (Baseline)
 
-## Deployment Architecture
+## Current Runtime and Scope
 
-- Build artifact: compiled TypeScript output in `dist/`.
-- Target runtime: Node.js 22 LTS.
-- The editor runs as an MCP server over stdio, launched by MCP clients; there is no hosted service yet.
-- Environments: development (local), staging and production once a hosted runtime exists.
+- Build output is compiled TypeScript in `dist/`; the runtime is Node.js 22, with `package.json` requiring Node.js 22.12 or newer and `.nvmrc` selecting Node.js 22.
+- The editor runs as an MCP server over stdio, launched by the client. There is no hosted service, hosted staging environment, or hosted production environment.
+- Clients own the server process and persistence of exported diagrams. A local-only release scope has not yet been approved. [#115](https://github.com/DevelApp-ai/DiagramEditor/issues/115) must record Lars's scope decision before hosted-only criteria can be marked N/A.
 
 ## Environment Configuration
 
-- `NODE_ENV`: `development|staging|production`
-- No secrets are currently required by this MCP server.
+- No runtime secrets or hosted environment variables are required by the current [stdio entrypoint](../src/server/main.ts).
+- `NODE_ENV` is not read by the current server. Do not use it as a substitute for an approved deployment-scope decision.
 
 ## Process Lifecycle
 
-- The server reads newline-delimited JSON-RPC from stdin and writes responses to stdout.
-- SIGINT/SIGTERM trigger a clean exit (exit code 0).
-- Protocol errors return JSON-RPC error codes; malformed input lines never terminate the process.
+- The [server entrypoint](../src/server/main.ts) reads newline-delimited JSON-RPC from stdin and writes responses to stdout.
+- SIGINT and SIGTERM exit with code 0. Malformed input receives a JSON-RPC parse error; handler failures receive an internal-error response rather than intentionally terminating the process.
+- Each connection holds one stateful editor session. Clients must not assume that separate connections share diagram state.
 
-## Observability
+## Observability and Health
 
-- Add metrics, structured logging, and alerting when a hosted runtime is introduced.
-- Until then, CI (lint, typecheck, build, coverage, audit, secret scan) is the health baseline.
+- No metrics, structured-log pipeline, alerting, hosted health endpoint, or on-call rotation exists.
+- CI is the current health baseline: lint, typecheck, build, coverage-gated tests, dependency audit, secret scanning, CodeQL, and the pair-aware `all_ok` gate. See the [CI workflow](../.github/workflows/ci.yml), [release workflow](../.github/workflows/release.yml), and [#114](https://github.com/DevelApp-ai/DiagramEditor/issues/114).
+- Quality and release lanes depend on the external Z13 runner group and service availability. Hosted fallback is armed from the raw hosted-probe job conclusion, not the probe workflow's displayed overall status.
 
 ## Backup and Recovery
 
-- Diagrams are produced as JSON via the `export_json` tool; clients own persistence of exported files.
-- When durable backend storage is added: daily snapshots + point-in-time recovery, with quarterly restore drills.
+- Clients export diagrams as JSON with `export_json` and own persistence of those files. The server has no durable backend, snapshots, or point-in-time recovery.
+- Installable-artifact retention and previous-artifact rollback are blocking in [#113](https://github.com/DevelApp-ai/DiagramEditor/issues/113). No rollback drill has been exercised.
+- Durable backend snapshots and restore drills are future requirements only if such storage is introduced; they are not current capabilities.
 
-## SLO and Incident Response
+## Incident Response and Ownership
 
-- Availability target (future hosted service): 99.9% monthly.
-- Incident severity levels: Sev1, Sev2, Sev3.
-- Initial response target: Sev1 within 15 minutes.
+- The [security baseline](SECURITY_BASELINE.md) requires immediate rotation of detected credentials and a tracked verification process.
+- No production incident drill, named operational owner, approved hosted SLO, severity response target, or alerting policy is currently evidenced. These remain blocking in [#115](https://github.com/DevelApp-ai/DiagramEditor/issues/115) rather than being presented as operating practice.
+- Release gate and publication behavior is documented in [Release Strategy](RELEASE.md). Acceptance evidence and unresolved sign-off items are tracked in [Production Readiness Sign-off Criteria](ACCEPTANCE_CRITERIA.md).

@@ -26,10 +26,10 @@ Note: the e2e suite (`tests/e2e`) spawns the built server from `dist/`. It build
 ## Branches and Merging
 
 - All changes land on `main` through pull requests; keep PRs small and focused.
-- CI must be green before merging: `validate`, `audit`, and `secret-scan` all passing.
-- Use squash merges. The squash commit title follows `Title (#PR-number)`.
-- Do not merge with a red `audit` job: fix the dependency advisory first (bump the affected dev dependency and regenerate `package-lock.json`) or pin a safe override.
-- CODEOWNERS (`.github/CODEOWNERS`) assigns review of every path; branch protection on `main` is tracked in #18.
+- Wait for green `all_ok` on the exact PR head. It requires a successful lane in each `validate`, `audit`, and `secret-scan` pair, plus CodeQL. A hosted lane may be budget-skipped when its local sibling carries the pair. Do not merge while `all_ok` is pending or failed.
+- Use squash merges. The squash commit title follows `Title (#PR-number)`. Record any merge-method deviation explicitly in the PR and its tracker.
+- If both lanes of a pair fail, fix the cause before merging. For an audit failure, bump the affected dependency and regenerate `package-lock.json`, or pin a reviewed safe override.
+- [CODEOWNERS](../.github/CODEOWNERS) names `@larsbuch` for every path. The exact required-check, review, stale-review, and up-to-date-branch settings still need admin verification in [#116](https://github.com/DevelApp-ai/DiagramEditor/issues/116); do not infer them from CODEOWNERS.
 
 ## Testing the MCP Server Manually
 
@@ -38,11 +38,11 @@ npm run build
 npx @modelcontextprotocol/inspector node dist/src/server/main.js
 ```
 
-The server speaks newline-delimited JSON-RPC 2.0 on stdio, so you can also drive it with plain pipes.
+The server speaks newline-delimited JSON-RPC 2.0 on stdio, so you can also drive it with plain pipes. The Inspector command is a manual example, not attached acceptance evidence. Independent SDK or Inspector, target-agent, and draw.io desktop verification remains in [#118](https://github.com/DevelApp-ai/DiagramEditor/issues/118).
 
 ## Test Suites
 
-- `tests/unit` - domain logic.
-- `src/persistence/*.integration.test.ts` - JSON persistence boundary.
+- `tests/unit` - domain logic and release/workflow contracts.
+- `src/persistence/*.integration.test.ts` - JSON and draw.io XML persistence boundaries.
 - `tests/mcp` - protocol conformance, tool contracts, untrusted-input robustness.
-- `tests/e2e` - real client process over stdio.
+- `tests/e2e` - repository-written client process over stdio; this is not independent SDK or target-agent evidence.
