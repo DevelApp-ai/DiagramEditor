@@ -1,13 +1,23 @@
 # Production Readiness Sign-off Criteria
 
-A release is considered production-ready only if all items below are true:
+A release is production-ready only when every applicable criterion is verified for the exact release-candidate commit, every blocker is closed or explicitly approved as N/A by Lars, and Lars gives final sign-off in [#112](https://github.com/DevelApp-ai/DiagramEditor/issues/112).
 
-- [ ] CI is green (lint, typecheck, build, coverage-gated tests, audit, secret scan).
-- [ ] Unit tests cover core domain logic changes.
-- [ ] Integration tests cover persistence/import-export changes.
-- [ ] MCP protocol conformance and tool contract tests pass.
-- [ ] E2E suite (client over stdio) passes for the critical editor flow.
-- [ ] No high/critical dependency vulnerabilities are open.
-- [ ] No unresolved secret scanning findings.
-- [ ] Deployment, rollback, and incident process are documented and current.
-- [ ] Release notes and version tag are prepared.
+The baseline below was observed on 2026-12-27 at `608f9d318c623d8c67b371eb5c7a4a5be52b70c1`. Baseline evidence does not pre-check a future release candidate. `Candidate pending` means the same evidence must be produced again for the tagged commit.
+
+| Criterion | Current status | Evidence or blocker |
+| --- | --- | --- |
+| CI is green: lint, typecheck, build, coverage-gated tests, audit, and secret scan | Baseline green; candidate pending | The [CI workflow](../.github/workflows/ci.yml) defines the quality pairs. Baseline main CI #394, CodeQL #78, and all-ok #58/#59 succeeded; see [Actions](https://github.com/DevelApp-ai/DiagramEditor/actions) and [#114](https://github.com/DevelApp-ai/DiagramEditor/issues/114). |
+| Unit tests cover core domain logic changes | Baseline evidence attached; candidate review pending | [Domain tests](../tests/unit/diagram.test.ts) and the [unit suite](../tests/unit) run in the validate lane. New domain changes still need case-specific review. |
+| Integration tests cover persistence and import/export changes | Baseline evidence attached; candidate review pending | [JSON integration tests](../src/persistence/json.integration.test.ts) and [draw.io integration tests](../src/persistence/drawio.integration.test.ts) run in the validate lane. |
+| MCP protocol conformance and tool contract tests pass | Baseline green; candidate pending | [Protocol tests](../tests/mcp/protocol.test.ts), [tool contract tests](../tests/mcp/tools.test.ts), and [security tests](../tests/mcp/security.test.ts) run in the validate lane. |
+| The stdio E2E suite passes for the critical editor flow | Baseline green; candidate pending | [MCP E2E tests](../tests/e2e/mcp-e2e.test.ts) spawn the built server. They use the repository-written client, so they do not satisfy the independent-client criterion below. |
+| No high or critical dependency vulnerabilities are open | Baseline npm audit green; candidate pending | The [CI workflow](../.github/workflows/ci.yml) runs `npm audit --audit-level=high`. Repeat for the candidate and review any separately filed advisory; a green baseline is not a permanent waiver. |
+| No unresolved secret-scanning findings exist | Baseline green; candidate pending | The [CI workflow](../.github/workflows/ci.yml) and [range resolver](../scripts/resolve-scan-range.sh) run verified-secret scanning with exact event ranges and full-history fallback. Repeat for the candidate. |
+| Independent MCP SDK or Inspector, target-agent, and draw.io desktop compatibility are verified | Blocking | [#118](https://github.com/DevelApp-ai/DiagramEditor/issues/118). The README Inspector command is only a manual example. No independent SDK, target-agent, or draw.io desktop round-trip evidence is attached. |
+| A clean consumer can install the release artifact, start it, and roll back to a retained previous artifact | Blocking | [#113](https://github.com/DevelApp-ai/DiagramEditor/issues/113). No installable release asset, checksum, clean-install smoke, or previous-artifact rollback evidence exists. |
+| Deployment, rollback, incident response, observability, and ownership are current for the chosen scope | Blocking | [Operations baseline](OPERATIONS.md), [#115](https://github.com/DevelApp-ai/DiagramEditor/issues/115), and [#113](https://github.com/DevelApp-ai/DiagramEditor/issues/113). No rollback or incident drill, hosted observability, retained previous artifact, or named operational owner is evidenced. |
+| Release notes, manifests, server version, and the exact version tag are aligned | Blocking | [Release strategy](RELEASE.md), [changelog](../CHANGELOG.md), and [#117](https://github.com/DevelApp-ai/DiagramEditor/issues/117). The manifests and `SERVER_VERSION` remain `0.1.0`, the new entries remain `Unreleased`, and no tag or GitHub Release exists. |
+| `main` branch protection requires exactly one `all_ok` gate and the intended review and up-to-date-branch policies | Admin verification blocking | `main` reports `protected: true` and [CODEOWNERS](../.github/CODEOWNERS) names `@larsbuch` for all paths. The connector does not expose the exact required-check, review, stale-review, or up-to-date-branch settings; Lars must verify them in [#116](https://github.com/DevelApp-ai/DiagramEditor/issues/116). |
+| Lars gives final production sign-off | Blocking | [#112](https://github.com/DevelApp-ai/DiagramEditor/issues/112) remains open until every applicable child is complete and Lars signs off. |
+
+No criterion is currently marked N/A. Hosted-only staging, deployment, and observability criteria may become N/A only after Lars explicitly approves a local-only stdio release in [#115](https://github.com/DevelApp-ai/DiagramEditor/issues/115). Artifact rollback, release metadata, independent compatibility, and final sign-off are not N/A for a source or package distribution.

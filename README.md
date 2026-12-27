@@ -4,7 +4,7 @@ A draw.io-compatible diagram editor exposed as an **MCP (Model Context Protocol)
 
 ## Project Status
 
-Core domain, JSON + draw.io XML persistence, an MCP server (stdio transport), and CI quality gates are in place. **Not yet production ready** - see [PRODUCTION_READINESS.md](./PRODUCTION_READINESS.md) for the tracked gap list.
+Core domain, JSON + draw.io XML persistence, an MCP server (stdio transport), and CI quality gates are in place. **Not production ready**: no tag or GitHub Release exists, and installable artifacts, independent compatibility, operations, release metadata, branch-protection verification, and final sign-off remain tracked in [#112](https://github.com/DevelApp-ai/DiagramEditor/issues/112). See [PRODUCTION_READINESS.md](./PRODUCTION_READINESS.md) and the [acceptance criteria](./docs/ACCEPTANCE_CRITERIA.md).
 
 ## Quick Start
 
@@ -14,7 +14,7 @@ npm run build
 npm start
 ```
 
-`npm install` also installs a pre-commit hook (secret scan + eslint on staged files). `npm start` runs the MCP server on stdio. Connect with any MCP client:
+`npm install` also installs a pre-commit hook (secret scan + eslint on staged files). `npm start` runs the MCP server on stdio. The client configuration is:
 
 ```json
 {
@@ -23,6 +23,8 @@ npm start
   }
 }
 ```
+
+This describes the transport, not completed independent-client certification. MCP SDK or Inspector, target-agent, and draw.io desktop compatibility evidence remains blocking in [#118](https://github.com/DevelApp-ai/DiagramEditor/issues/118).
 
 ## MCP Tools
 
@@ -66,7 +68,7 @@ npm test
 npm run test:coverage
 ```
 
-Manual inspection: `npx @modelcontextprotocol/inspector node dist/src/server/main.js`
+Manual inspection example: `npx @modelcontextprotocol/inspector node dist/src/server/main.js`. This command is not attached acceptance evidence; see [#118](https://github.com/DevelApp-ai/DiagramEditor/issues/118).
 
 ## Documentation
 

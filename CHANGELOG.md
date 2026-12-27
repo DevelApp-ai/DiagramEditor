@@ -13,22 +13,26 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - MCP tools `export_drawio` and `import_drawio`, exposing the draw.io
   (mxGraphModel XML) persistence boundary over the MCP protocol. Same input
   limits and structured error handling as the JSON tools; covered by protocol,
-  tool-contract, security, and end-to-end tests (#66).
+  tool-contract, security, and end-to-end tests
+  ([PR #67](https://github.com/DevelApp-ai/DiagramEditor/pull/67)).
 - draw.io (mxGraphModel XML) import/export: `importDiagramFromDrawioXml` /
   `exportDiagramToDrawioXml` in `src/persistence/drawio.ts`, with a strict,
   hand-rolled parser (no XML dependencies) and integration tests including
   adversarial inputs (#21).
-- Release automation: pushing a semver tag now runs the full quality gate and
-  creates a GitHub Release with notes extracted from this changelog (#24).
+- Release automation: pushing an exact `vX.Y.Z` tag runs the full quality gate
+  before notes extraction and idempotent GitHub Release creation (#24). The
+  workflow is implemented, but no tag or GitHub Release has been created yet.
 - Pre-commit hook (installed via `npm install` through the `prepare` script):
   secret-pattern scan and eslint on staged files (#25).
 
 ### Changed
-- Documentation updated to reflect the draw.io format subset and the release
-  and pre-commit processes.
+- Documentation updated to reflect the draw.io format subset, evidence-linked
+  acceptance criteria, the actual stdio operations scope, and the release and
+  pre-commit processes.
 - CI and release pipelines now use local-primary `z13-a-linux` lanes with
-  hosted fallback and cancellation, a pair-aware `all_ok` reconciler, and
-  idempotent gated publication (#114).
+  hosted fallback and cancellation, budget-gated hosted skipping based on the
+  raw probe result, a pair-aware `all_ok` reconciler, and idempotent gated
+  publication (#114).
 
 ### Fixed
 - Secret scanning now resolves pull-request and push ranges before invoking
