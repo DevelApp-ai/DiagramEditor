@@ -243,7 +243,7 @@ jobs:
         run: bash scripts/resolve-scan-range.sh
       # v3.97.9
       - name: TruffleHog
-        uses: trufflesecurity/trufflehog@1b6c76a75e7c73c7b84fab503cc15fe4d3b1a821
+        uses: trufflesecurity/trufflehog@3dc82c45120c916f3c5bbc5d56f4a75bbb70cb47
         with:
           path: ./
           base: ${{ steps.range.outputs.base }}
@@ -307,7 +307,7 @@ jobs:
         run: bash scripts/resolve-scan-range.sh
       # v3.97.9
       - name: TruffleHog
-        uses: trufflesecurity/trufflehog@1b6c76a75e7c73c7b84fab503cc15fe4d3b1a821
+        uses: trufflesecurity/trufflehog@3dc82c45120c916f3c5bbc5d56f4a75bbb70cb47
         with:
           path: ./
           base: ${{ steps.range.outputs.base }}
