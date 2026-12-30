@@ -2,7 +2,7 @@
 
 ## Current State
 
-- No tag or GitHub Release exists. `package.json`, `package-lock.json`, and `src/mcp/server.ts` remain `0.1.0`, and new entries remain under `Unreleased`. [#117](https://github.com/DevelApp-ai/DiagramEditor/issues/117) tracks the version decision and alignment.
+- No tag or GitHub Release exists. Lars selected `1.0.0` as the first stable version on 2026-12-27. The manifest, lockfile, `SERVER_VERSION`, and dated changelog section now use `1.0.0`; the exact `v1.0.0` tag and GitHub Release title remain uncreated and require Lars's later approval. [#117](https://github.com/DevelApp-ai/DiagramEditor/issues/117) tracks the remaining release-candidate evidence.
 - The release workflow currently publishes notes only. It does not attach an installable artifact, checksums, or a retained previous artifact. [#113](https://github.com/DevelApp-ai/DiagramEditor/issues/113) tracks those requirements.
 - Do not create the first tag until the release decision in [PRODUCTION_READINESS.md](../PRODUCTION_READINESS.md) permits it and Lars approves. Parent [#112](https://github.com/DevelApp-ai/DiagramEditor/issues/112) remains the final sign-off tracker.
 
@@ -12,7 +12,7 @@
 - Align `package.json`, `package-lock.json`, `SERVER_VERSION` in `src/mcp/server.ts`, the changelog heading, the tag, and the GitHub Release title.
 - Use an exact tag of the form `vX.Y.Z`. The workflow's `v*.*.*` filter is only a trigger; the scripts enforce the exact form.
 - Move the applicable `Unreleased` entries into a heading such as `## X.Y.Z - YYYY-MM-DD` or `## [X.Y.Z] - YYYY-MM-DD`. The heading contains the version without the leading `v`.
-- The [notes extractor](../scripts/release-notes.mjs) reads only the exact version section. It refuses a missing or empty section and never falls back to `Unreleased` or an older version. Its [contract tests](../tests/unit/release-notes.test.ts) preserve that behavior.
+- The [notes extractor](../scripts/release-notes.mjs) reads only the exact version section. It refuses a missing or empty section and never falls back to `Unreleased` or an older version. Its [contract tests](../tests/unit/release-notes.test.ts) preserve that behavior, and the [release metadata tests](../tests/unit/release-metadata.test.ts) run the extractor against the real changelog and align the manifest, lockfile, and server version.
 
 ## Gate and Publication
 

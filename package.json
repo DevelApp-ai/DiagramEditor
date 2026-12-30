@@ -1,6 +1,6 @@
 {
   "name": "diagrameditor",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Draw.io compatible diagram editor exposed as an MCP server",
   "license": "MIT",
   "author": "DevelApp.ai ApS",

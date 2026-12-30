@@ -2,7 +2,7 @@ import { EditorSession, ToolCallResult, toolDefinitions } from './tools.js';
 
 export const PROTOCOL_VERSION = '2025-06-18';
 export const SERVER_NAME = 'diagrameditor';
-export const SERVER_VERSION = '0.1.0';
+export const SERVER_VERSION = '1.0.0';
 
 export const PARSE_ERROR = -32700;
 export const INVALID_REQUEST = -32600;
