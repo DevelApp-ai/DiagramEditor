@@ -8,8 +8,11 @@
 ## Install
 
 ```bash
-npm install
+npm ci
+npm run hooks:install
 ```
+
+The hook command is optional and explicit. Installing dependencies no longer writes to `.git` automatically.
 
 ## Local Validation
 
@@ -20,6 +23,8 @@ npm run build
 npm test
 npm run test:coverage
 ```
+
+After `npm run build`, run `node scripts/pack-release.mjs release-assets` and `node scripts/smoke-packed-release.mjs release-assets` to exercise deterministic source/npm archives and clean-installation MCP smoke. Packing uses only Node.js built-ins. The smoke installs packages with npm, so run it in the normal development environment or CI rather than an offline restricted sandbox.
 
 Note: the e2e suite (`tests/e2e`) spawns the built server from `dist/`. It builds automatically if `dist/` is missing, but CI always builds first.
 

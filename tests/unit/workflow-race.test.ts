@@ -72,8 +72,38 @@ describe('local/hosted workflow contracts', () => {
     );
     expect(release).toContain('node scripts/ci-gate.mjs');
     expect(release).toContain('node scripts/release-notes.mjs');
-    expect(release).toContain('node scripts/publish-release.mjs');
+    expect(release).toContain('node scripts/publish-release.mjs notes.md release-assets');
     expect(release).not.toContain('gh release create');
+    expect(release).not.toContain('actions/upload-artifact');
+  });
+
+  it('packs and smokes both distribution forms before notes and asset publication', () => {
+    for (const yaml of [ci, release]) {
+      expect(yaml.match(/node scripts\/pack-release\.mjs release-assets/g)).toHaveLength(
+        yaml === ci ? 2 : 4
+      );
+      expect(yaml.match(/node scripts\/smoke-packed-release\.mjs release-assets/g)).toHaveLength(
+        yaml === ci ? 2 : 4
+      );
+    }
+    for (const job of ['release-z13a-linux', 'release-hosted']) {
+      const jobStart = release.indexOf(`  ${job}:`);
+      const gate = release.indexOf('Verify the full release gate', jobStart);
+      const install = release.indexOf('- name: Install', gate);
+      const build = release.indexOf('- name: Build', install);
+      const pack = release.indexOf('Pack deterministic release artifacts', build);
+      const smoke = release.indexOf('Smoke clean source and npm installations', pack);
+      const notes = release.indexOf('Extract notes from the exact version section', smoke);
+      const publish = release.indexOf('Create or verify the single GitHub release and upload assets', notes);
+      expect(jobStart).toBeGreaterThanOrEqual(0);
+      expect(gate).toBeGreaterThan(jobStart);
+      expect(install).toBeGreaterThan(gate);
+      expect(build).toBeGreaterThan(install);
+      expect(pack).toBeGreaterThan(build);
+      expect(smoke).toBeGreaterThan(pack);
+      expect(notes).toBeGreaterThan(smoke);
+      expect(publish).toBeGreaterThan(notes);
+    }
   });
 
   it('finalizes Actions workflow completions as well as third-party check runs', () => {

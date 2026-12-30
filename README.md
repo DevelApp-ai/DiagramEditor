@@ -4,17 +4,17 @@ A draw.io-compatible diagram editor exposed as an **MCP (Model Context Protocol)
 
 ## Project Status
 
-Core domain, JSON + draw.io XML persistence, an MCP server (stdio transport), and CI quality gates are in place. **Not production ready**: no tag or GitHub Release exists, and installable artifacts, independent compatibility, operations, release metadata, branch-protection verification, and final sign-off remain tracked in [#112](https://github.com/DevelApp-ai/DiagramEditor/issues/112). See [PRODUCTION_READINESS.md](./PRODUCTION_READINESS.md) and the [acceptance criteria](./docs/ACCEPTANCE_CRITERIA.md).
+Core domain, JSON + draw.io XML persistence, an MCP server (stdio transport), CI quality gates, and deterministic source/npm packaging are in place. **Not production ready**: no tag, GitHub Release, or npm package exists, and real tagged assets, previous-artifact rollback, independent compatibility, operations, release metadata, branch-protection verification, and final sign-off remain tracked in [#112](https://github.com/DevelApp-ai/DiagramEditor/issues/112). See [PRODUCTION_READINESS.md](./PRODUCTION_READINESS.md) and the [acceptance criteria](./docs/ACCEPTANCE_CRITERIA.md).
 
 ## Quick Start
 
 ```bash
-npm install
+npm ci
 npm run build
 npm start
 ```
 
-`npm install` also installs a pre-commit hook (secret scan + eslint on staged files). `npm start` runs the MCP server on stdio. The client configuration is:
+Run `npm run hooks:install` after cloning if you want the pre-commit hook (secret scan + eslint on staged files). Installation no longer modifies `.git` automatically. `npm start` runs the MCP server on stdio. The client configuration is:
 
 ```json
 {
@@ -25,6 +25,19 @@ npm start
 ```
 
 This describes the transport, not completed independent-client certification. MCP SDK or Inspector, target-agent, and draw.io desktop compatibility evidence remains blocking in [#118](https://github.com/DevelApp-ai/DiagramEditor/issues/118).
+
+## Release Artifact Installation
+
+No release asset exists yet. After Lars approves a release, download its npm tarball and `SHA256SUMS`, verify the checksum, and install that exact tarball into a clean consumer directory:
+
+```bash
+sha256sum -c SHA256SUMS
+npm init -y
+npm install --save-exact ./diagrameditor-X.Y.Z.tgz
+node node_modules/diagrameditor/dist/src/server/main.js
+```
+
+The package also exposes a `diagrameditor` executable bin. The [release runbook](./docs/RELEASE.md) documents the source archive, clean-install MCP smoke, retention, and rollback procedure. Real tagged-asset and previous-artifact rollback evidence remains blocking in [#113](https://github.com/DevelApp-ai/DiagramEditor/issues/113).
 
 ## MCP Tools
 
@@ -52,9 +65,9 @@ MCP provides the tools; the skill tells the agent how to use them safely. It cov
 Beyond the MCP tools, the domain and persistence layers are importable directly:
 
 ```ts
-import { createDiagram, addNode, addEdge } from './src/domain/diagram.js';
-import { exportDiagramToJson, importDiagramFromJson } from './src/persistence/json.js';
-import { exportDiagramToDrawioXml, importDiagramFromDrawioXml } from './src/persistence/drawio.js';
+import { createDiagram, addNode, addEdge } from './dist/src/domain/diagram.js';
+import { exportDiagramToJson, importDiagramFromJson } from './dist/src/persistence/json.js';
+import { exportDiagramToDrawioXml, importDiagramFromDrawioXml } from './dist/src/persistence/drawio.js';
 ```
 
 draw.io XML support covers the vertex/edge subset with labels; geometry and styles are not preserved (see [Architecture](./docs/ARCHITECTURE.md)).
@@ -67,6 +80,8 @@ npm run typecheck
 npm test
 npm run test:coverage
 ```
+
+After `npm run build`, exercise both distribution forms with `node scripts/pack-release.mjs release-assets` and `node scripts/smoke-packed-release.mjs release-assets`. Packing uses only Node.js built-ins; the smoke uses npm for clean installations. See the [release runbook](./docs/RELEASE.md).
 
 Manual inspection example: `npx @modelcontextprotocol/inspector node dist/src/server/main.js`. This command is not attached acceptance evidence; see [#118](https://github.com/DevelApp-ai/DiagramEditor/issues/118).
 

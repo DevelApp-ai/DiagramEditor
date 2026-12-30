@@ -24,6 +24,9 @@ describe('release documentation contracts', () => {
     );
     expect(acceptance).toContain('Candidate pending');
     expect(acceptance).toContain('No criterion is currently marked N/A');
+    expect(acceptance).toContain('1e94630ebfd8a2fc42bc4c1b1fb37d5473aec0e7');
+    expect(acceptance).toContain('Baseline main CI #398 and CodeQL #83 succeeded');
+    expect(acceptance).toContain('Real tagged-asset evidence');
   });
 
   it('documents exact notes and gated idempotent publication', () => {
@@ -52,6 +55,19 @@ describe('release documentation contracts', () => {
     expect(readme).not.toContain('Connect with any MCP client');
     expect(readme).toContain('not completed independent-client certification');
     expect(architecture).toContain('Current Verification Limits');
+  });
+
+  it('documents both archives, clean smoke, retention, and gated npm publication', () => {
+    expect(release).toContain('diagrameditor-X.Y.Z.tgz');
+    expect(release).toContain('diagrameditor-X.Y.Z-source.tar.gz');
+    expect(release).toContain('SHA256SUMS');
+    expect(release).toContain('clean-installation smoke');
+    expect(release).toContain('previous known-good');
+    expect(release).toContain('the tag workflow does not run `npm publish`');
+    expect(release).toContain('byte-compares every new or existing asset');
+    expect(operations).toContain('previous known-good artifact rollback drill');
+    expect(readme).toContain('npm run hooks:install');
+    expect(contributing).toContain('node scripts/smoke-packed-release.mjs release-assets');
   });
 
   it('uses the corrected draw.io MCP implementation reference', () => {
