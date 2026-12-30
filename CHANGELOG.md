@@ -6,6 +6,8 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## 1.0.0 - 2026-12-27
+
 ### Added
 - Agent skill at `skills/diagrameditor/SKILL.md` with safe MCP workflows,
   stable-ID and session-replacement guidance, draw.io fidelity limits, and a

@@ -9,19 +9,19 @@ Pipeline implementation: [#114 - CI and release pipelines: add local/hosted race
 
 ## Verified baseline
 
-- `main` at `608f9d318c623d8c67b371eb5c7a4a5be52b70c1` reports `protected: true`. The exact required-check, review, stale-review, and up-to-date-branch settings are not exposed by the connector and still need admin verification in #116.
+- `main` at `f4aa09bb901fb33a25bd7bb3e934ceba9bee5999` reports `protected: true`. The exact required-check, review, stale-review, and up-to-date-branch settings are not exposed by the connector and still need admin verification in #116.
 - The stdio MCP server exposes eight tools: diagram creation, node/edge editing, validation, JSON import/export, and draw.io XML import/export.
 - Unit, integration, protocol-conformance, tool-contract, untrusted-input security, and stdio e2e suites exist. The e2e suite uses the repository-written `McpClientProcess`, not an independent MCP SDK or target agent.
 - PR #111 passed `validate`, `audit`, `secret-scan`, `Analyze (javascript-typescript)`, and the placeholder `all_ok` check. Branch-push plus PR triggers also produced duplicate quality suites on that PR.
 - The repository and `package.json` declare MIT, with copyright DevelApp.ai ApS.
-- `package.json`, `package-lock.json`, and `SERVER_VERSION` in `src/mcp/server.ts` remain `0.1.0`; `CHANGELOG.md` remains `Unreleased`; there are no tags or GitHub Releases.
+- `package.json`, `package-lock.json`, and `SERVER_VERSION` in `src/mcp/server.ts` now declare `1.0.0`; `CHANGELOG.md` has a dated `1.0.0 - 2026-12-27` section; there are no tags or GitHub Releases.
 
 ## Release gap register
 
 | Gap | Current evidence | Tracker | Release effect |
 | --- | --- | --- | --- |
-| CI, aggregate gate, and release gate | PR #119, PR #120, PR #121, PR #123, PR #128, and PR #129 merged the local/hosted gates, workflow-completion finalizer, event-specific scan ranges, budget-gated hosted fallback, and accepted evidence. Base main `608f9d3` has green CI #394, CodeQL #78, and all-ok #58/#59. Live local-green/hosted-budget-skip evidence, automated gate and idempotency negative controls, and external runner prerequisites are recorded below. Lars accepted this evidence on 2026-12-27 | [#114](https://github.com/DevelApp-ai/DiagramEditor/issues/114) | Verified |
-| Version, changelog, tag, and notes | Manifest, lockfile, and `SERVER_VERSION` are `0.1.0`, changes are `Unreleased`, and no tag/release exists. The draw.io MCP entry now cites PR #67. The next semver and real tag still require Lars's decision | [#117](https://github.com/DevelApp-ai/DiagramEditor/issues/117) | Blocking |
+| CI, aggregate gate, and release gate | PR #119, PR #120, PR #121, PR #123, PR #128, and PR #129 merged the local/hosted gates, workflow-completion finalizer, event-specific scan ranges, budget-gated hosted fallback, and accepted evidence. Base main `f4aa09b` has successful CI #396 and CodeQL #80 in Actions history. Live local-green/hosted-budget-skip evidence, automated gate and idempotency negative controls, and external runner prerequisites are recorded below. Lars accepted this evidence on 2026-12-27 | [#114](https://github.com/DevelApp-ai/DiagramEditor/issues/114) | Verified |
+| Version, changelog, tag, and notes | Manifest, lockfile, and `SERVER_VERSION` now declare `1.0.0`, and the changelog has a dated `1.0.0 - 2026-12-27` section. The draw.io MCP entry cites PR #67. The exact `v1.0.0` tag, GitHub Release, and candidate-specific notes evidence still require the other blockers and Lars's approval | [#117](https://github.com/DevelApp-ai/DiagramEditor/issues/117) | Blocking |
 | Installable artifact and rollback retention | No release asset, `dist/` is gitignored, npm packing/publishing is not configured, and no clean-install or previous-artifact rollback smoke exists | [#113](https://github.com/DevelApp-ai/DiagramEditor/issues/113) | Blocking |
 | Independent MCP and draw.io compatibility | No independent MCP SDK/Inspector or target-agent smoke, and no draw.io desktop render/edit/export round-trip evidence. README and contributing now label the Inspector command as a manual example only | [#118](https://github.com/DevelApp-ai/DiagramEditor/issues/118) | Blocking |
 | Acceptance evidence and branch-protection verification | `docs/ACCEPTANCE_CRITERIA.md` now links baseline evidence and names every blocker without pre-checking candidate items. README, release, operations, architecture, and contributing guidance is reconciled with the implemented flow. Exact ruleset settings and Lars's sign-off remain unverified | [#116](https://github.com/DevelApp-ai/DiagramEditor/issues/116) | Blocking |

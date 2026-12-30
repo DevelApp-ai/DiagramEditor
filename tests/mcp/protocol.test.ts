@@ -5,6 +5,7 @@ import {
   METHOD_NOT_FOUND,
   PROTOCOL_VERSION,
   SERVER_NAME,
+  SERVER_VERSION,
   createMcpServer
 } from '../../src/mcp/server.js';
 
@@ -45,7 +46,7 @@ describe('mcp protocol', () => {
     expect(result.protocolVersion).toBe(PROTOCOL_VERSION);
     expect(result.capabilities.tools).toBeDefined();
     expect(result.serverInfo.name).toBe(SERVER_NAME);
-    expect(typeof result.serverInfo.version).toBe('string');
+    expect(result.serverInfo.version).toBe(SERVER_VERSION);
   });
 
   it('falls back to the default protocol version for unsupported requests', async () => {
