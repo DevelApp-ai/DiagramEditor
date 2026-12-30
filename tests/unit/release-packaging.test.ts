@@ -123,6 +123,7 @@ describe('deterministic release packing', () => {
     const otherRoot = fixture();
     const first = packRelease({ root, outDir: 'out-one' });
     const second = packRelease({ root: otherRoot, outDir: 'out-two' });
+    expect(second.assets).toEqual(first.assets);
     expect(first.assets.map(asset => asset.name)).toEqual([
       'diagrameditor-1.0.0-source.tar.gz',
       'diagrameditor-1.0.0.tgz'
