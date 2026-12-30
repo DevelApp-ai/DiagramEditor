@@ -88,6 +88,12 @@ jobs:
       - name: Test with coverage
         run: npm run test:coverage
 
+      - name: Pack deterministic release artifacts
+        run: node scripts/pack-release.mjs release-assets
+
+      - name: Smoke clean source and npm installations
+        run: node scripts/smoke-packed-release.mjs release-assets
+
 
   validate-hosted:
     name: validate-hosted
@@ -149,6 +155,12 @@ jobs:
 
       - name: Test with coverage
         run: npm run test:coverage
+
+      - name: Pack deterministic release artifacts
+        run: node scripts/pack-release.mjs release-assets
+
+      - name: Smoke clean source and npm installations
+        run: node scripts/smoke-packed-release.mjs release-assets
 
 
   audit-z13a-linux:

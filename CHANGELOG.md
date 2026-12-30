@@ -23,9 +23,13 @@ project adheres to [Semantic Versioning](https://semver.org/).
   adversarial inputs (#21).
 - Release automation: pushing an exact `vX.Y.Z` tag runs the full quality gate
   before notes extraction and idempotent GitHub Release creation (#24). The
-  workflow is implemented, but no tag or GitHub Release has been created yet.
-- Pre-commit hook (installed via `npm install` through the `prepare` script):
-  secret-pattern scan and eslint on staged files (#25).
+  flow now builds deterministic source and npm-style archives, writes
+  `SHA256SUMS`, smoke-tests clean source and npm installations, and uploads
+  byte-verified assets directly to the GitHub Release without Actions artifact
+  storage (#113). No tag, GitHub Release, or npm package has been created yet.
+- Pre-commit hook (installed explicitly with `npm run hooks:install`):
+  secret-pattern scan and eslint on staged files (#25). Dependency installation
+  no longer writes to `.git` automatically (#113).
 
 ### Changed
 - Documentation updated to reflect the draw.io format subset, evidence-linked

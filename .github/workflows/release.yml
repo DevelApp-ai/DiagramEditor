@@ -88,6 +88,12 @@ jobs:
       - name: Test with coverage
         run: npm run test:coverage
 
+      - name: Pack deterministic release artifacts
+        run: node scripts/pack-release.mjs release-assets
+
+      - name: Smoke clean source and npm installations
+        run: node scripts/smoke-packed-release.mjs release-assets
+
 
   validate-hosted:
     name: validate-hosted
@@ -152,6 +158,12 @@ jobs:
 
       - name: Test with coverage
         run: npm run test:coverage
+
+      - name: Pack deterministic release artifacts
+        run: node scripts/pack-release.mjs release-assets
+
+      - name: Smoke clean source and npm installations
+        run: node scripts/smoke-packed-release.mjs release-assets
 
 
   audit-z13a-linux:
@@ -356,13 +368,25 @@ jobs:
           GATE_TIMEOUT_MINUTES: '45'
         run: node scripts/ci-gate.mjs
 
+      - name: Install
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Pack deterministic release artifacts
+        run: node scripts/pack-release.mjs release-assets
+
+      - name: Smoke clean source and npm installations
+        run: node scripts/smoke-packed-release.mjs release-assets
+
       - name: Extract notes from the exact version section
         run: node scripts/release-notes.mjs CHANGELOG.md "$GITHUB_REF_NAME" notes.md
 
-      - name: Create or verify the single GitHub release
+      - name: Create or verify the single GitHub release and upload assets
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/publish-release.mjs notes.md
+        run: node scripts/publish-release.mjs notes.md release-assets
 
 
   release-hosted:
@@ -424,11 +448,23 @@ jobs:
           GATE_TIMEOUT_MINUTES: '45'
         run: node scripts/ci-gate.mjs
 
+      - name: Install
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Pack deterministic release artifacts
+        run: node scripts/pack-release.mjs release-assets
+
+      - name: Smoke clean source and npm installations
+        run: node scripts/smoke-packed-release.mjs release-assets
+
       - name: Extract notes from the exact version section
         run: node scripts/release-notes.mjs CHANGELOG.md "$GITHUB_REF_NAME" notes.md
 
-      - name: Create or verify the single GitHub release
+      - name: Create or verify the single GitHub release and upload assets
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/publish-release.mjs notes.md
+        run: node scripts/publish-release.mjs notes.md release-assets
 

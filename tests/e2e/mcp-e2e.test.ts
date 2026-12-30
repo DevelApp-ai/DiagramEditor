@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 const SERVER_PATH = 'dist/src/server/main.js';
 
 if (!existsSync(SERVER_PATH)) {
-  execSync('npx tsc -p tsconfig.json', { stdio: 'inherit' });
+  execSync('npx tsc -p tsconfig.build.json', { stdio: 'inherit' });
 }
 
 interface Pending {

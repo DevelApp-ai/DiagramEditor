@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { createHash } from 'node:crypto';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-function headers(token, includeJson = false) {
+function headers(token, contentType) {
   return {
     Accept: 'application/vnd.github+json',
     Authorization: `Bearer ${token}`,
     'X-GitHub-Api-Version': '2022-11-28',
-    ...(includeJson ? { 'Content-Type': 'application/json' } : {})
+    ...(contentType ? { 'Content-Type': contentType } : {})
   };
 }
 
@@ -28,6 +29,23 @@ async function getJson(fetchImpl, apiUrl, token, path) {
   return response.json();
 }
 
+function digest(data) {
+  return createHash('sha256').update(data).digest('hex');
+}
+
+function validateAssets(assets) {
+  const names = new Set();
+  for (const asset of assets) {
+    if (!asset.name || asset.name.includes('/') || asset.name.includes('\\') || names.has(asset.name)) {
+      throw new Error(`Release asset names must be unique plain file names: ${asset.name}`);
+    }
+    if (!(asset.data instanceof Uint8Array) || asset.data.length === 0) {
+      throw new Error(`Release asset ${asset.name} must contain non-empty bytes`);
+    }
+    names.add(asset.name);
+  }
+}
+
 export async function publishRelease(options) {
   const {
     token,
@@ -35,9 +53,11 @@ export async function publishRelease(options) {
     tag,
     sha,
     notes,
+    assets = [],
     fetchImpl = fetch
   } = options;
   const apiUrl = (options.apiUrl ?? 'https://api.github.com').replace(/\/$/, '');
+  const uploadUrl = (options.uploadUrl ?? 'https://uploads.github.com').replace(/\/$/, '');
 
   if (!token || !/^[^/]+\/[^/]+$/.test(repository ?? '')) {
     throw new Error('A token and an owner/repository repository are required');
@@ -51,6 +71,7 @@ export async function publishRelease(options) {
   if (!notes?.trim()) {
     throw new Error('Release notes must not be empty');
   }
+  validateAssets(assets);
 
   const releasePath = `/repos/${repository}/releases/tags/${encodeURIComponent(tag)}`;
   const getExisting = async () => {
@@ -92,54 +113,161 @@ export async function publishRelease(options) {
         `Release ${tag} already exists at ${actualSha}, not the requested ${sha}`
       );
     }
-    return {
-      action: 'existing',
-      htmlUrl: release.html_url ?? ''
-    };
+    return release;
   };
 
-  const existing = await getExisting();
-  if (existing) {
-    return verifyExisting(existing);
-  }
+  const downloadAsset = async asset => {
+    if (typeof asset.id !== 'number') {
+      throw new Error(`Release asset ${asset.name} has no numeric asset ID`);
+    }
+    const path = `/repos/${repository}/releases/assets/${asset.id}`;
+    const response = await fetchImpl(`${apiUrl}${path}`, {
+      headers: { ...headers(token), Accept: 'application/octet-stream' }
+    });
+    if (!response.ok) {
+      throw await responseError(response, 'GET', path);
+    }
+    return Buffer.from(await response.arrayBuffer());
+  };
 
-  const createPath = `/repos/${repository}/releases`;
-  const response = await fetchImpl(`${apiUrl}${createPath}`, {
-    method: 'POST',
-    headers: headers(token, true),
-    body: JSON.stringify({
-      tag_name: tag,
-      target_commitish: sha,
-      name: tag,
-      body: notes,
-      draft: false,
-      prerelease: false
-    })
-  });
+  const verifyAssetBytes = async (asset, expected) => {
+    const actual = await downloadAsset(asset);
+    if (!actual.equals(expected)) {
+      throw new Error(
+        `Release asset ${asset.name} already exists with different bytes; refusing to overwrite it`
+      );
+    }
+    return digest(expected);
+  };
 
-  if (response.ok) {
-    const release = await response.json();
-    return {
-      action: 'created',
-      htmlUrl: release.html_url ?? ''
-    };
-  }
+  const ensureAssets = async initialRelease => {
+    if (assets.length === 0) {
+      return [];
+    }
+    if (typeof initialRelease.id !== 'number') {
+      throw new Error('The GitHub Release has no numeric ID for asset upload');
+    }
+    let release = initialRelease;
+    const results = [];
+    for (const asset of [...assets].sort((a, b) =>
+      a.name < b.name ? -1 : a.name > b.name ? 1 : 0
+    )) {
+      const expected = Buffer.from(asset.data);
+      const existing = (release.assets ?? []).find(candidate => candidate.name === asset.name);
+      if (existing) {
+        const sha256 = await verifyAssetBytes(existing, expected);
+        results.push({ name: asset.name, action: 'existing', sha256 });
+        continue;
+      }
 
-  const errorBody = await response.text();
-  if (response.status === 422) {
-    const concurrent = await getExisting();
-    if (concurrent) {
-      return verifyExisting(concurrent);
+      const path = `/repos/${repository}/releases/${release.id}/assets?name=${encodeURIComponent(asset.name)}`;
+      const response = await fetchImpl(`${uploadUrl}${path}`, {
+        method: 'POST',
+        headers: headers(token, asset.contentType ?? 'application/octet-stream'),
+        body: expected
+      });
+      if (response.ok) {
+        const uploaded = await response.json();
+        let uploadedAsset = uploaded;
+        if (typeof uploadedAsset.id !== 'number') {
+          release = await getExisting();
+          uploadedAsset = (release?.assets ?? []).find(candidate => candidate.name === asset.name);
+        }
+        const sha256 = await verifyAssetBytes(
+          { id: uploadedAsset?.id, name: asset.name },
+          expected
+        );
+        results.push({ name: asset.name, action: 'uploaded', sha256 });
+        continue;
+      }
+
+      const errorBody = await response.text();
+      if (response.status === 422) {
+        release = await getExisting();
+        const concurrent = (release?.assets ?? []).find(candidate => candidate.name === asset.name);
+        if (release && concurrent) {
+          await verifyExisting(release);
+          const sha256 = await verifyAssetBytes(concurrent, expected);
+          results.push({ name: asset.name, action: 'existing', sha256 });
+          continue;
+        }
+      }
+      throw new Error(`POST ${path} -> HTTP ${response.status}: ${errorBody.slice(0, 500)}`);
+    }
+    return results;
+  };
+
+  let release = await getExisting();
+  let action = 'existing';
+  if (release) {
+    await verifyExisting(release);
+  } else {
+    const createPath = `/repos/${repository}/releases`;
+    const response = await fetchImpl(`${apiUrl}${createPath}`, {
+      method: 'POST',
+      headers: headers(token, 'application/json'),
+      body: JSON.stringify({
+        tag_name: tag,
+        target_commitish: sha,
+        name: tag,
+        body: notes,
+        draft: false,
+        prerelease: false
+      })
+    });
+
+    if (response.ok) {
+      release = await response.json();
+      action = 'created';
+    } else {
+      const errorBody = await response.text();
+      if (response.status === 422) {
+        release = await getExisting();
+        if (release) {
+          await verifyExisting(release);
+        }
+      }
+      if (!release) {
+        throw new Error(`POST ${createPath} -> HTTP ${response.status}: ${errorBody.slice(0, 500)}`);
+      }
     }
   }
-  throw new Error(`POST ${createPath} -> HTTP ${response.status}: ${errorBody.slice(0, 500)}`);
+
+  const assetResults = await ensureAssets(release);
+  return {
+    action,
+    htmlUrl: release.html_url ?? '',
+    ...(assets.length > 0 ? { assets: assetResults } : {})
+  };
+}
+
+function contentType(name) {
+  if (name.endsWith('.tgz') || name.endsWith('.tar.gz')) {
+    return 'application/gzip';
+  }
+  if (name.endsWith('.txt') || name === 'SHA256SUMS') {
+    return 'text/plain; charset=utf-8';
+  }
+  return 'application/octet-stream';
 }
 
 async function runCli() {
-  const [notesPath] = process.argv.slice(2);
-  if (!notesPath) {
-    throw new Error('Usage: node scripts/publish-release.mjs notes.md');
+  const [notesPath, assetDir] = process.argv.slice(2);
+  if (!notesPath || !assetDir) {
+    throw new Error('Usage: node scripts/publish-release.mjs notes.md release-assets');
   }
+  const names = readdirSync(assetDir, { withFileTypes: true })
+    .filter(entry => entry.isFile())
+    .map(entry => entry.name)
+    .sort();
+  if (!names.includes('SHA256SUMS') || !names.some(name => name.endsWith('.tgz'))) {
+    throw new Error('The asset directory must contain an npm tarball and SHA256SUMS');
+  }
+  const assets = names.map(name => ({
+    name,
+    data: readFileSync(join(assetDir, name)),
+    contentType: contentType(name)
+  }));
   const token = process.env.GH_TOKEN ?? process.env.GITHUB_TOKEN;
   const result = await publishRelease({
     token,
@@ -147,9 +275,14 @@ async function runCli() {
     tag: process.env.GITHUB_REF_NAME,
     sha: process.env.RELEASE_COMMIT_SHA ?? process.env.GITHUB_SHA,
     notes: readFileSync(notesPath, 'utf8'),
-    apiUrl: process.env.GITHUB_API_URL
+    assets,
+    apiUrl: process.env.GITHUB_API_URL,
+    uploadUrl: process.env.GITHUB_UPLOAD_URL
   });
   console.log(`Release ${result.action}: ${result.htmlUrl}`);
+  for (const asset of result.assets ?? []) {
+    console.log(`Asset ${asset.action}: ${asset.name} (${asset.sha256})`);
+  }
 }
 
 const isMain = process.argv[1] &&

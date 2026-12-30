@@ -20,13 +20,14 @@
 ## Observability and Health
 
 - No metrics, structured-log pipeline, alerting, hosted health endpoint, or on-call rotation exists.
-- CI is the current health baseline: lint, typecheck, build, coverage-gated tests, dependency audit, secret scanning, CodeQL, and the pair-aware `all_ok` gate. See the [CI workflow](../.github/workflows/ci.yml), [release workflow](../.github/workflows/release.yml), and [#114](https://github.com/DevelApp-ai/DiagramEditor/issues/114).
+- CI is the current health baseline: lint, typecheck, build, coverage-gated tests, deterministic source/npm packing, clean-installation MCP smoke, dependency audit, secret scanning, CodeQL, and the pair-aware `all_ok` gate. See the [CI workflow](../.github/workflows/ci.yml), [release workflow](../.github/workflows/release.yml), and [#114](https://github.com/DevelApp-ai/DiagramEditor/issues/114).
 - Quality and release lanes depend on the external Z13 runner group and service availability. Hosted fallback is armed from the raw hosted-probe job conclusion, not the probe workflow's displayed overall status.
 
 ## Backup and Recovery
 
 - Clients export diagrams as JSON with `export_json` and own persistence of those files. The server has no durable backend, snapshots, or point-in-time recovery.
-- Installable-artifact retention and previous-artifact rollback are blocking in [#113](https://github.com/DevelApp-ai/DiagramEditor/issues/113). No rollback drill has been exercised.
+- The [release runbook](RELEASE.md) defines deterministic source and npm archives, `SHA256SUMS` verification, direct GitHub Release asset retention, and a clean-directory rollback procedure. The publisher retains existing assets and refuses different-byte overwrites.
+- Real attached-asset evidence and a previous known-good artifact rollback drill remain blocking in [#113](https://github.com/DevelApp-ai/DiagramEditor/issues/113). The first release has no previous released artifact, so no rollback drill has been exercised yet.
 - Durable backend snapshots and restore drills are future requirements only if such storage is introduced; they are not current capabilities.
 
 ## Incident Response and Ownership

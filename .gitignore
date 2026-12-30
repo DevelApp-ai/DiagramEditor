@@ -1,4 +1,6 @@
 node_modules/
 dist/
 coverage/
+release-assets/
+notes.md
 *.log
