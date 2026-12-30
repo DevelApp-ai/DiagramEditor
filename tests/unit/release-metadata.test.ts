@@ -68,7 +68,12 @@ describe('1.0.0 release metadata', () => {
   });
 
   it('builds runtime output without compiling test files into the package', () => {
-    const config = JSON.parse(buildConfig) as { include: string[]; exclude: string[] };
+    const config = JSON.parse(buildConfig) as {
+      compilerOptions: { types: string[] };
+      include: string[];
+      exclude: string[];
+    };
+    expect(config.compilerOptions.types).toEqual(['node']);
     expect(config.include).toEqual(['src']);
     expect(config.exclude).toContain('src/**/*.integration.test.ts');
     expect(manifest.scripts.build).toBe(
