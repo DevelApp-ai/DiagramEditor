@@ -4,12 +4,13 @@
 
 - Build output is compiled TypeScript in `dist/`; the runtime is Node.js 22, with `package.json` requiring Node.js 22.12 or newer and `.nvmrc` selecting Node.js 22.
 - The editor runs as an MCP server over stdio, launched by the client. There is no hosted service, hosted staging environment, or hosted production environment.
-- Clients own the server process and persistence of exported diagrams. A local-only release scope has not yet been approved. [#115](https://github.com/DevelApp-ai/DiagramEditor/issues/115) must record Lars's scope decision before hosted-only criteria can be marked N/A.
+- Clients own the server process and persistence of exported diagrams.
+- Lars selected local-only stdio for the first release on 2026-12-27, with hosted deployment later. This selection does not mark hosted-only criteria N/A or constitute operational sign-off. [#115](https://github.com/DevelApp-ai/DiagramEditor/issues/115) tracks the explicit N/A rationale, named operational owner, local rollback/incident evidence, and final approval.
 
 ## Environment Configuration
 
 - No runtime secrets or hosted environment variables are required by the current [stdio entrypoint](../src/server/main.ts).
-- `NODE_ENV` is not read by the current server. Do not use it as a substitute for an approved deployment-scope decision.
+- `NODE_ENV` is not read by the current server. Do not use it as a substitute for the explicit N/A rationale or operational sign-off tracked in [#115](https://github.com/DevelApp-ai/DiagramEditor/issues/115).
 
 ## Process Lifecycle
 
