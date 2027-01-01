@@ -12,6 +12,7 @@ const contributing = readDocument('docs/CONTRIBUTING.md');
 const architecture = readDocument('docs/ARCHITECTURE.md');
 const readme = readDocument('README.md');
 const changelog = readDocument('CHANGELOG.md');
+const readiness = readDocument('PRODUCTION_READINESS.md');
 
 describe('release documentation contracts', () => {
   it('maps every release blocker without pre-checking candidate items', () => {
@@ -24,9 +25,24 @@ describe('release documentation contracts', () => {
     );
     expect(acceptance).toContain('Candidate pending');
     expect(acceptance).toContain('No criterion is currently marked N/A');
-    expect(acceptance).toContain('1e94630ebfd8a2fc42bc4c1b1fb37d5473aec0e7');
-    expect(acceptance).toContain('Baseline main CI #398 and CodeQL #83 succeeded');
+    expect(acceptance).toContain('df561eecd5872490178207b7b0ddc048e4fea051');
+    expect(acceptance).toContain('Baseline main CI #402 and CodeQL #87 succeeded');
     expect(acceptance).toContain('Real tagged-asset evidence');
+  });
+
+  it('records the merged artifact baseline without claiming release completion', () => {
+    expect(readiness).toContain('df561eecd5872490178207b7b0ddc048e4fea051');
+    expect(readiness).toContain(
+      '[PR #132](https://github.com/DevelApp-ai/DiagramEditor/pull/132)'
+    );
+    expect(readiness).toContain('bfba01fff661ebc74ed029fafc79ce47885a6cbb');
+    expect(readiness).toContain('CI #401');
+    expect(readiness).toContain('CodeQL #86');
+    expect(readiness).toContain('CI #402');
+    expect(readiness).toContain('CodeQL #87');
+    expect(readiness).toContain('Real tagged-asset evidence');
+    expect(changelog).toContain('baseline main CI #402 and');
+    expect(changelog).toContain('CodeQL #87');
   });
 
   it('documents exact notes and gated idempotent publication', () => {
@@ -46,6 +62,16 @@ describe('release documentation contracts', () => {
       'No production incident drill, named operational owner'
     );
     expect(operations).toContain('/issues/115');
+    expect(operations).toContain(
+      'Lars selected local-only stdio for the first release on 2026-12-27'
+    );
+    expect(operations).toContain('does not mark hosted-only criteria N/A');
+    expect(operations).not.toContain(
+      'A local-only release scope has not yet been approved'
+    );
+    expect(acceptance).toContain(
+      'scope selection does not itself mark hosted-only'
+    );
   });
 
   it('keeps merge and compatibility guidance aligned with evidence', () => {

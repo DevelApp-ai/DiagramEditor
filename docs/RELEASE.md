@@ -3,7 +3,7 @@
 ## Current State
 
 - No tag, GitHub Release, or npm package exists. Lars selected `1.0.0` as the first stable version on 2026-12-27. The manifest, lockfile, `SERVER_VERSION`, and dated changelog section use `1.0.0`; the exact `v1.0.0` tag and GitHub Release title remain uncreated and require Lars's later approval. [#117](https://github.com/DevelApp-ai/DiagramEditor/issues/117) tracks the remaining release-candidate evidence.
-- The release flow now implements deterministic source and npm-style archives, direct release-asset upload with checksums, and clean-installation smoke tests. Real tagged-asset evidence and a retained previous-artifact rollback drill remain blocking in [#113](https://github.com/DevelApp-ai/DiagramEditor/issues/113).
+- [PR #132](https://github.com/DevelApp-ai/DiagramEditor/pull/132) merged deterministic source and npm-style archives, direct release-asset upload with checksums, and clean-installation smoke tests at `df561eecd5872490178207b7b0ddc048e4fea051`. The [PR validate job](https://github.com/DevelApp-ai/DiagramEditor/actions/runs/52724787719/job/163179253733) executed packing and clean source/npm MCP smoke, and post-merge [main Actions](https://github.com/DevelApp-ai/DiagramEditor/actions?query=branch%3Amain) records CI #402 and CodeQL #87 successful. Real tagged-asset evidence and a retained previous-artifact rollback drill remain blocking in [#113](https://github.com/DevelApp-ai/DiagramEditor/issues/113).
 - Do not create the first tag until the release decision in [PRODUCTION_READINESS.md](../PRODUCTION_READINESS.md) permits it and Lars approves. Parent [#112](https://github.com/DevelApp-ai/DiagramEditor/issues/112) remains the final sign-off tracker.
 
 ## Version and Changelog

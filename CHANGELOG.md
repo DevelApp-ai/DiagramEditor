@@ -35,6 +35,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - Documentation updated to reflect the draw.io format subset, evidence-linked
   acceptance criteria, the actual stdio operations scope, and the release and
   pre-commit processes.
+- Readiness evidence now records merged PR #132, baseline main CI #402 and
+  CodeQL #87, and Lars's local-only stdio scope selection without treating
+  hosted-only N/A approval or operational sign-off as complete (#116).
 - CI and release pipelines now use local-primary `z13-a-linux` lanes with
   hosted fallback and cancellation, budget-gated hosted skipping based on the
   raw probe result, a pair-aware `all_ok` reconciler, and idempotent gated
